@@ -1,0 +1,31 @@
+# Cloud-Native AI Automation Framework — main config
+# All values can be overridden via env vars using SECTION__KEY syntax
+# e.g. EVENT_BUS__URL=redis://prod-redis:6379
+
+log_level: INFO
+pipeline_dir: config/pipelines
+
+event_bus:
+  backend: in-memory   # in-memory | redis | kafka
+  url: redis://localhost:6379
+  max_retries: 3
+  retry_delay_ms: 500
+
+agents:
+  plugin_dirs:
+    - src/agents/plugins
+  timeout_seconds: 60
+  max_concurrency: 10
+
+pipelines:
+  max_parallel_steps: 4
+  step_timeout_seconds: 120
+  retry_on_failure: true
+  max_retries: 2
+
+api:
+  host: "0.0.0.0"
+  port: 8080
+  cors_origins:
+    - "*"
+  auth_enabled: false   # set to true and provide JWT_SECRET env var in production

@@ -1,0 +1,61 @@
+# Example pipeline: fetch data, check quality, route to different handlers
+id: "pipeline-data-quality"
+name: "Data quality gate"
+description: >
+  Fetches a dataset from an API, checks if record count meets a threshold,
+  then routes to either a success handler or an alert agent.
+
+trigger:
+  type: schedule
+  schedule: "0 6 * * *"   # every day at 06:00 UTC
+
+steps:
+  - name: fetch_data
+    agent: http
+    inputs:
+      url: "https://api.example.com/dataset/daily"
+      method: GET
+
+  - name: extract_count
+    agent: transform
+    run_after:
+      - fetch_data
+    inputs:
+      data: "{{ fetch_data.body }}"
+      expression: "records"   # pulls out the 'records' key
+
+  - name: quality_check
+    agent: condition
+    run_after:
+      - extract_count
+    inputs:
+      expression: "len(ctx['extract_count']['result']) >= 1000"
+      on_true: "notify_success"
+      on_false: "notify_alert"
+
+  - name: notify_success
+    agent: http
+    run_after:
+      - quality_check
+    skip_on_failure: true
+    inputs:
+      url: "https://hooks.example.com/data-ok"
+      method: POST
+      body:
+        message: "Data quality check passed"
+
+  - name: notify_alert
+    agent: http
+    run_after:
+      - quality_check
+    skip_on_failure: true
+    inputs:
+      url: "https://hooks.example.com/data-alert"
+      method: POST
+      body:
+        message: "Data quality check FAILED — record count below threshold"
+
+tags:
+  - data-quality
+  - monitoring
+enabled: true

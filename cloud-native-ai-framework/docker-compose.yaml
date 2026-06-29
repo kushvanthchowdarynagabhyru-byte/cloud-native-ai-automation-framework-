@@ -1,0 +1,39 @@
+version: "3.9"
+
+services:
+  framework:
+    build: .
+    ports:
+      - "8080:8080"
+    environment:
+      LOG_LEVEL: INFO
+      EVENT_BUS__BACKEND: redis
+      EVENT_BUS__URL: redis://redis:6379
+      LLM_BASE_URL: https://api.openai.com/v1
+      LLM_API_KEY: ${LLM_API_KEY:-}
+    volumes:
+      - ./config:/app/config:ro
+      - ./src:/app/src:ro
+    depends_on:
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+    restart: unless-stopped
+
+  # Optional: Redis UI for development
+  redis-ui:
+    image: redislabs/redisinsight:latest
+    ports:
+      - "5540:5540"
+    profiles:
+      - dev

@@ -1,0 +1,51 @@
+# Example pipeline: fetch a web page, summarise it with an LLM, post the result to a webhook
+id: "pipeline-web-summarise"
+name: "Web content summariser"
+description: >
+  Fetches a URL, extracts the text body, asks an LLM to summarise it,
+  then POSTs the summary to a downstream webhook.
+
+trigger:
+  type: manual   # can also be: schedule (cron), event, webhook
+
+steps:
+  - name: fetch_page
+    agent: http
+    inputs:
+      url: "https://example.com/article"
+      method: GET
+      headers:
+        User-Agent: "AI-Automation-Framework/1.0"
+
+  - name: summarise
+    agent: llm
+    run_after:
+      - fetch_page
+    inputs:
+      system: >
+        You are a concise summariser.
+        Return a 3-sentence summary of the article text provided.
+      # Reference prior step output using the step name as a key
+      prompt: "Summarise this article:\n\n{{ fetch_page.body }}"
+      model: "gpt-4o-mini"
+      max_tokens: 256
+      temperature: 0.3
+
+  - name: post_summary
+    agent: http
+    run_after:
+      - summarise
+    inputs:
+      url: "https://hooks.example.com/summary-receiver"
+      method: POST
+      headers:
+        Content-Type: "application/json"
+      body:
+        summary: "{{ summarise.response }}"
+        source_url: "https://example.com/article"
+
+tags:
+  - nlp
+  - summarisation
+  - webhook
+enabled: true

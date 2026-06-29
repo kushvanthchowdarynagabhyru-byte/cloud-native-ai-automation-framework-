@@ -1,0 +1,14 @@
+fastapi>=0.111.0
+uvicorn[standard]>=0.30.0
+httpx>=0.27.0
+pydantic>=2.7.0
+pyyaml>=6.0.1
+
+# Optional backends (install as needed)
+redis>=5.0.0           # for event_bus.backend: redis
+aiokafka>=0.11.0       # for event_bus.backend: kafka
+jmespath>=1.0.1        # for TransformAgent JMESPath expressions
+
+# Testing
+pytest>=8.2.0
+pytest-asyncio>=0.23.0
